@@ -44,9 +44,11 @@ docker compose --profile mcp up -d
 Open `http://localhost:3000` and either use the bootstrapped account from the installer or
 register a new account (registration is enabled by default).
 
-## Private images
+## Mirrored or private images
 
-If the GHCR packages are private, authenticate once:
+The published GHCR packages are public, so a normal install needs no registry login.
+If you mirror the images into a private registry or build your own tags, authenticate
+once:
 
 ```bash
 echo "$GH_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USER --password-stdin

@@ -4,13 +4,14 @@
 
 `denied: requested access to the resource is denied`
 
-The GHCR packages are private or you are not authenticated:
+The published GHCR packages are public. This error means you are pulling a private
+mirror/tag, or Docker is holding stale credentials:
 
 ```bash
 echo "$GH_TOKEN" | docker login ghcr.io -u YOUR_USER --password-stdin
 ```
 
-`GH_TOKEN` needs `read:packages`.
+`GH_TOKEN` needs `read:packages` for private mirrors.
 
 ## API is not healthy
 

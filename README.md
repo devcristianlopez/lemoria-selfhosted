@@ -15,6 +15,8 @@ Postgres database (pgvector), an API, a worker, an MCP server and a web app.
 
 Requirements: Docker Engine 24+ with Compose v2, 2 GB RAM, 10 GB disk.
 
+The published images are public on GHCR; no login is required.
+
 ```bash
 git clone https://github.com/devcristianlopez/lemoria-selfhosted.git
 cd lemoria-selfhosted
