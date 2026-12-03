@@ -9,6 +9,7 @@ Postgres database (pgvector), an API, a worker, an MCP server and a web app.
 - Cloud version: <https://platform.lemoria.org>
 - Platform source (private): `github.com/devcristianlopez/lemoria-platform`
 - Images: `ghcr.io/devcristianlopez/lemoria-platform` and `-web`
+  (multi-arch: `linux/amd64` and `linux/arm64`)
 
 ## Quickstart
 
