@@ -1,0 +1,122 @@
+name: lemoria
+
+x-backend-image: &backend-image ghcr.io/devcristianlopez/lemoria-platform:${LEMORIA_VERSION:-latest}
+x-backend-env: &backend-env
+  LEMORIA_ENV: ${LEMORIA_ENV:-production}
+  LEMORIA_SECRET_KEY: ${LEMORIA_SECRET_KEY:?Run ./install.sh or set LEMORIA_SECRET_KEY}
+  LEMORIA_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-lemoria}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-lemoria}
+  LEMORIA_DATABASE_URL_SYNC: postgresql+psycopg://${POSTGRES_USER:-lemoria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-lemoria}
+  LEMORIA_PLATFORM_URL: ${LEMORIA_PLATFORM_URL:-http://localhost:3000}
+  LEMORIA_ALLOW_REGISTRATION: ${LEMORIA_ALLOW_REGISTRATION:-true}
+  LEMORIA_ADMIN_TOKEN: ${LEMORIA_ADMIN_TOKEN:-}
+  LEMORIA_BILLING_PROVIDER: ${LEMORIA_BILLING_PROVIDER:-demo}
+  LEMORIA_BILLING_DEMO: ${LEMORIA_BILLING_DEMO:-true}
+  LEMORIA_LLM_PROVIDER: ${LEMORIA_LLM_PROVIDER:-heuristic}
+  LEMORIA_LLM_MODEL: ${LEMORIA_LLM_MODEL:-gpt-4o-mini}
+  LEMORIA_LLM_API_KEY: ${LEMORIA_LLM_API_KEY:-}
+  LEMORIA_LLM_BASE_URL: ${LEMORIA_LLM_BASE_URL:-https://api.openai.com/v1}
+  LEMORIA_EMBEDDING_PROVIDER: ${LEMORIA_EMBEDDING_PROVIDER:-local}
+  LEMORIA_EMBEDDING_MODEL: ${LEMORIA_EMBEDDING_MODEL:-text-embedding-3-small}
+  LEMORIA_EMBEDDING_DIMENSION: ${LEMORIA_EMBEDDING_DIMENSION:-1536}
+  LEMORIA_EMBEDDING_API_KEY: ${LEMORIA_EMBEDDING_API_KEY:-}
+  LEMORIA_EMBEDDING_BASE_URL: ${LEMORIA_EMBEDDING_BASE_URL:-https://api.openai.com/v1}
+  LEMORIA_AUTONOMY_LEVEL: ${LEMORIA_AUTONOMY_LEVEL:-semiautomatic}
+  LEMORIA_EMAIL_PROVIDER: ${LEMORIA_EMAIL_PROVIDER:-console}
+  LEMORIA_SMTP_HOST: ${LEMORIA_SMTP_HOST:-}
+  LEMORIA_SMTP_PORT: ${LEMORIA_SMTP_PORT:-587}
+  LEMORIA_SMTP_USER: ${LEMORIA_SMTP_USER:-}
+  LEMORIA_SMTP_PASSWORD: ${LEMORIA_SMTP_PASSWORD:-}
+  LEMORIA_SMTP_FROM: ${LEMORIA_SMTP_FROM:-Lemoria <no-reply@lemoria.local>}
+  LEMORIA_SMTP_STARTTLS: ${LEMORIA_SMTP_STARTTLS:-true}
+  LEMORIA_LOG_LEVEL: ${LEMORIA_LOG_LEVEL:-INFO}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lemoria}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-lemoria}
+    volumes:
+      - lemoria_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lemoria} -d ${POSTGRES_DB:-lemoria}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: *backend-image
+    restart: "no"
+    command: ["./scripts/migrate.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *backend-env
+
+  api:
+    image: *backend-image
+    restart: unless-stopped
+    command: ["./scripts/start-api.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *backend-env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    image: *backend-image
+    restart: unless-stopped
+    command: ["lemoria-worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *backend-env
+
+  mcp:
+    image: *backend-image
+    restart: unless-stopped
+    profiles: ["mcp"]
+    command: ["lemoria-mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8090"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      LEMORIA_API_URL: http://api:8000
+    ports:
+      - "${MCP_PORT:-8090}:8090"
+
+  web:
+    image: ghcr.io/devcristianlopez/lemoria-platform-web:${LEMORIA_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      LEMORIA_ADMIN_TOKEN: ${LEMORIA_ADMIN_TOKEN:-}
+      DASHBOARD_USER: ${DASHBOARD_USER:-admin}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?Run ./install.sh}
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lemoria_pgdata:
+    name: lemoria_selfhosted_pgdata
