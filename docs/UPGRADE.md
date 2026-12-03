@@ -20,7 +20,7 @@ It pulls the `latest` images, recreates the containers and runs the `migrate` se
 For reproducible deployments, set a tag instead of `latest`:
 
 ```env
-LEMORIA_VERSION=0.5.1
+LEMORIA_VERSION=0.6.0
 ```
 
 Then `docker compose pull && docker compose up -d`. Tags are published for releases

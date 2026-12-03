@@ -13,7 +13,8 @@ docker compose up -d
 |---|---|---|
 | `LEMORIA_VERSION` | `latest` | Pin an image tag for reproducible upgrades |
 | `LEMORIA_ENV` | `production` | `development` for local debugging |
-| `LEMORIA_PLATFORM_URL` | `http://localhost:3000` | Public URL used in emails and checkout links |
+| `LEMORIA_PLATFORM_URL` | `http://localhost:3000` | Public URL used in emails and login links |
+| `LEMORIA_SITE_URL` | falls back to `LEMORIA_PLATFORM_URL` | Public marketing/checkout URL (landing, signup, success) |
 | `LEMORIA_SECRET_KEY` | generated | JWT signing key, ≥32 bytes |
 | `LEMORIA_ADMIN_TOKEN` | generated | Internal ops API token (`X-Lemoria-Admin-Token`) |
 | `DASHBOARD_USER` / `DASHBOARD_PASSWORD` | generated | HTTP Basic auth for `/admin` |

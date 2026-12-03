@@ -6,7 +6,7 @@ This repository installs the self-hosted **Lemoria** platform: persistent, share
 for AI agents and engineering teams. It runs from prebuilt container images with a single
 Postgres database (pgvector), an API, a worker, an MCP server and a web app.
 
-- Cloud version: <https://platform.lemoria.org>
+- Cloud version: <https://lemoria.org> · app <https://platform.lemoria.org>
 - Platform source (private): `github.com/devcristianlopez/lemoria-platform`
 - Images: `ghcr.io/devcristianlopez/lemoria-platform` and `-web`
   (multi-arch: `linux/amd64` and `linux/arm64`)

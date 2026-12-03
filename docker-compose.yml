@@ -106,6 +106,9 @@ services:
     environment:
       API_INTERNAL_URL: http://api:8000
       LEMORIA_ADMIN_TOKEN: ${LEMORIA_ADMIN_TOKEN:-}
+      LEMORIA_SITE_URL: ${LEMORIA_PLATFORM_URL:-http://localhost:3000}
+      LEMORIA_APP_URL: ${LEMORIA_PLATFORM_URL:-http://localhost:3000}
+      LEMORIA_ADMIN_URL: ${LEMORIA_PLATFORM_URL:-http://localhost:3000}
       DASHBOARD_USER: ${DASHBOARD_USER:-admin}
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?Run ./install.sh}
       NEXT_TELEMETRY_DISABLED: "1"
