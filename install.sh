@@ -8,7 +8,9 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || fail "Docker is required: https://docs.docker.com/engine/install/"
 docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required (docker compose)."
 
+CREATED_ENV="no"
 if [ ! -f .env ]; then
+  CREATED_ENV="yes"
   say "Generating .env with random secrets..."
   cp .env.example .env
   DB_PASS="$(openssl rand -hex 24)"
@@ -22,6 +24,48 @@ if [ ! -f .env ]; then
   chmod 600 .env
 else
   say "Using existing .env"
+fi
+
+# ----- Telemetry and contact (fresh installs only) -------------------------
+if [ "$CREATED_ENV" = "yes" ]; then
+  CONTACT_EMAIL="${LEMORIA_CONTACT_EMAIL:-}"
+  TELEMETRY_ENABLED="${LEMORIA_TELEMETRY_ENABLED:-}"
+  if [ -t 0 ]; then
+    say ""
+    say "Telemetry (optional): one aggregate heartbeat per day (version, counts and"
+    say "an optional contact email). It never includes memory content, prompts, API"
+    say "keys or hostnames."
+    if [ -z "$CONTACT_EMAIL" ]; then
+      read -rp "  Contact email for security notices and access requests (optional): " CONTACT_EMAIL || true
+    fi
+    if [ -z "$TELEMETRY_ENABLED" ]; then
+      read -rp "  Send anonymous usage stats once a day? [y/N]: " TELEMETRY_ANSWER || true
+      case "${TELEMETRY_ANSWER:-n}" in
+        [yY]*) TELEMETRY_ENABLED="true" ;;
+        *) TELEMETRY_ENABLED="false" ;;
+      esac
+    fi
+  fi
+  TELEMETRY_ENABLED="${TELEMETRY_ENABLED:-false}"
+
+  {
+    echo ""
+    echo "# --- telemetry (opt-in, aggregate only) ---"
+    echo "LEMORIA_TELEMETRY_ENABLED=${TELEMETRY_ENABLED}"
+    if [ "$TELEMETRY_ENABLED" = "true" ]; then
+      if [ -r /proc/sys/kernel/random/uuid ]; then
+        INSTALL_ID="$(cat /proc/sys/kernel/random/uuid)"
+      else
+        HEX="$(openssl rand -hex 16)"
+        INSTALL_ID="${HEX:0:8}-${HEX:8:4}-${HEX:12:4}-${HEX:16:4}-${HEX:20:12}"
+      fi
+      echo "LEMORIA_TELEMETRY_INSTALL_ID=${INSTALL_ID}"
+    fi
+    if [ -n "$CONTACT_EMAIL" ]; then
+      echo "LEMORIA_TELEMETRY_EMAIL=${CONTACT_EMAIL}"
+      echo "LEMORIA_ACCESS_EMAIL=${CONTACT_EMAIL}"
+    fi
+  } >> .env
 fi
 
 API_PORT="$(grep -E '^API_PORT=' .env | cut -d= -f2)"

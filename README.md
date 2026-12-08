@@ -62,6 +62,24 @@ observability dashboard.
 
 See [docs/MCP.md](docs/MCP.md) for OpenCode, Claude Code and Codex examples.
 
+## Telemetry (opt-in)
+
+`install.sh` asks once whether to send an **aggregate heartbeat** (one per day): version,
+counts of organizations/users/projects/memories/API keys/requests and an optional contact
+email. It never sends memory content, titles, prompts, API keys or hostnames. Press Enter
+to decline.
+
+To enable or disable it later, edit `.env` and restart the worker:
+
+```bash
+LEMORIA_TELEMETRY_ENABLED=true
+LEMORIA_TELEMETRY_INSTALL_ID=<uuid>
+LEMORIA_TELEMETRY_EMAIL=ops@example.com   # optional
+docker compose up -d worker
+```
+
+Details: <https://docs.lemoria.org/docs/telemetry>.
+
 ## Operations
 
 ```bash
@@ -77,8 +95,11 @@ Details: [install](docs/INSTALL.md) · [configuration](docs/CONFIGURATION.md) ·
 
 ## Notes
 
-- Self-hosted uses the `free` plan with unlimited projects, members, API keys and memories;
-  billing is disabled (demo mode). The commercial cloud is separate.
+- Self-hosted uses the **Community** plan: **1 project, 3 members, 3 API keys** and
+  unlimited memories; billing is disabled (demo mode). The commercial cloud is separate and
+  adds projects, members, SSO and managed operations.
+- Access requests made from the landing are queued for the operator; `install.sh` stores the
+  contact email you provide so those requests reach you, not the project author.
 - The default analyzer is deterministic (`heuristic`) and embeddings are local, so the
   stack works without any AI provider key. Add an LLM key in `.env` when you want richer
   extraction.
